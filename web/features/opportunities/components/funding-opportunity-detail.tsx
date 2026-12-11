@@ -10,7 +10,7 @@ import { StatusBadge } from "@/features/opportunities/components/status-badge";
 import { deleteFundingCall } from "@/features/opportunities/api";
 import { reviewFundingCall } from "@/features/recommendations/api";
 import { FIT_LABELS } from "@/features/opportunities/lib/fit-label";
-import { formatOpportunityDate } from "@/features/opportunities/lib/date-format";
+import { copenhagenDate, formatOpportunityDate, getNextOpening, millisecondsUntilCopenhagenMidnight } from "@/features/opportunities/lib/date-format";
 import type { ApiConfidence, FundingCallDetails, FundingCallReviewBody, MatchReasonDto } from "@/lib/types";
 
 const DESCRIPTION_PREVIEW_LENGTH = 900;
@@ -37,8 +37,9 @@ const formatAmount = (value: number | undefined, currency: string) => {
   }).format(value);
 };
 
-export default function FundingOpportunityDetail({ initialCall }: { initialCall: FundingCallDetails }) {
+export default function FundingOpportunityDetail({ initialCall, initialReferenceDate }: { initialCall: FundingCallDetails; initialReferenceDate: string }) {
   const [call, setCall] = useState(initialCall);
+  const [referenceDate, setReferenceDate] = useState(initialReferenceDate);
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
@@ -47,6 +48,7 @@ export default function FundingOpportunityDetail({ initialCall }: { initialCall:
   const [reviewError, setReviewError] = useState<string>();
   const [reviewSuccess, setReviewSuccess] = useState<string>();
   const rounds = call.fundingRounds;
+  const nextOpening = getNextOpening(rounds, referenceDate);
   const [roundIndex, setRoundIndex] = useState(0);
   const round = rounds[roundIndex];
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -56,6 +58,22 @@ export default function FundingOpportunityDetail({ initialCall }: { initialCall:
     : `${call.description.slice(0, DESCRIPTION_PREVIEW_LENGTH).trimEnd()}…`;
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshDate = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      setReferenceDate(copenhagenDate(now));
+      timer = setTimeout(refreshDate, millisecondsUntilCopenhagenMidnight(now));
+    };
+    refreshDate();
+    document.addEventListener("visibilitychange", refreshDate);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshDate);
+    };
+  }, []);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -223,8 +241,8 @@ export default function FundingOpportunityDetail({ initialCall }: { initialCall:
                 <p className="max-w-[72ch] whitespace-pre-line break-words text-[15px] leading-7 text-ink-600">{call.eligibility}</p>
               </div>
               <div>
-                <h3 className="field-label">Expected reopening</h3>
-                <p className="text-[15px] text-ink-600">{formatOpportunityDate(call.expectedReopeningDate)}</p>
+                <h3 className="field-label">{nextOpening?.kind === "confirmed" ? "Confirmed opening" : nextOpening ? "Estimated reopening" : "Next opening"}</h3>
+                <p className="text-[15px] text-ink-600">{nextOpening ? formatOpportunityDate(nextOpening.date) : call.status === "CLOSED" && call.recurringCall ? "Reopening information unavailable" : "—"}</p>
               </div>
               <div>
                 <h3 className="field-label">Themes</h3>
@@ -393,10 +411,10 @@ export default function FundingOpportunityDetail({ initialCall }: { initialCall:
               {round ? (
                 <div className="rounded-[16px] border border-hairline bg-canvas p-3">
                   <div className="font-bold text-ink-900">{round.title}</div>
-                  <div className="mt-2">Open: {formatOpportunityDate(round.openDate)}</div>
+                  <div className="mt-2">Opening: {formatOpportunityDate(round.openDate)}</div>
                   <div>Deadline: {formatOpportunityDate(round.deadline)}</div>
                   <div>Decision: {formatOpportunityDate(round.decisionDate)}</div>
-                  <div>Next open: {formatOpportunityDate(round.expectedNextOpenDate)}</div>
+                  <div>Estimated next opening: {formatOpportunityDate(round.expectedNextOpenDate)}</div>
                 </div>
               ) : (
                 <p>—</p>

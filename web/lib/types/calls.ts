@@ -127,7 +127,6 @@ export interface FundingCallDetails {
   ngoEligible: boolean | null;
   status: CallStatus;
   recurringCall: boolean;
-  expectedReopeningDate?: string;
   sourceUrl?: string;
   themes: Tag[];
   targetGroups?: Tag[];

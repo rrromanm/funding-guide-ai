@@ -3,6 +3,7 @@ import { AuthErrorNotice } from "@/features/auth/components/auth-error-notice";
 import FundingOpportunityDetail from "@/features/opportunities/components/funding-opportunity-detail";
 import { ApiRequestError, isAuthErrorStatus } from "@/lib/api/client";
 import { getFundingCallById } from "@/features/opportunities/api";
+import { copenhagenDate } from "@/features/opportunities/lib/date-format";
 import { getAccessToken } from "@/lib/supabase/server";
 
 export default async function FundingOpportunityDetailsPage({
@@ -25,5 +26,5 @@ export default async function FundingOpportunityDetailsPage({
     throw error;
   }
 
-  return <FundingOpportunityDetail initialCall={call} />;
+  return <FundingOpportunityDetail initialCall={call} initialReferenceDate={copenhagenDate()} />;
 }

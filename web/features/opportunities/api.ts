@@ -187,12 +187,6 @@ export function mapFundingCallDetails(call: FundingCallDetailDto): FundingCallDe
     decisionDate: round.decisionDate ?? undefined,
     expectedNextOpenDate: round.expectedNextOpenDate ?? undefined,
   }));
-  const now = Date.now();
-  const expectedReopeningDate = fundingRounds
-    .map((round) => round.expectedNextOpenDate)
-    .filter((date): date is string => !!date && new Date(date).getTime() >= now)
-    .sort((left, right) => new Date(left).getTime() - new Date(right).getTime())[0];
-
   return {
     id: String(call.id),
     title: call.title,
@@ -216,7 +210,6 @@ export function mapFundingCallDetails(call: FundingCallDetailDto): FundingCallDe
     ngoEligible: call.ngoEligible,
     status: mapCallStatus(call.status),
     recurringCall: call.recurring,
-    expectedReopeningDate,
     sourceUrl: toOptionalText(call.sourceUrl),
     themes: call.themes.map((theme, index) => ({
       id: `${call.id}-theme-${index}`,
