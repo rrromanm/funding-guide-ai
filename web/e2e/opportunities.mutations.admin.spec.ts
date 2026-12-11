@@ -50,6 +50,9 @@ test.describe("Funding opportunity persistence (isolated database only)", () => 
       await page.goto("/opportunities/new");
       await page.getByLabel("Title").fill(initialTitle);
       await page.getByLabel("Description").fill(description);
+      await page.getByLabel("Status", { exact: true }).selectOption("CLOSED");
+      await page.getByLabel("Recurring call").check();
+      await page.getByLabel("Expected next open date").fill("2099-01-02");
 
       const createResponse = page.waitForResponse(
         (response) =>
@@ -76,13 +79,19 @@ test.describe("Funding opportunity persistence (isolated database only)", () => 
         headers: { authorization },
       });
       expect(createdRecord.status()).toBe(200);
-      expect((await createdRecord.json()).title).toBe(initialTitle);
+      const createdCall = await createdRecord.json();
+      expect(createdCall.title).toBe(initialTitle);
+      expect(createdCall.rounds[0].expectedNextOpenDate).toBe("2099-01-02");
+      await expect(page.getByRole("heading", { name: "Estimated reopening" })).toBeVisible();
+      await expect(page.getByText("02 Jan 2099").first()).toBeVisible();
 
       await page.reload();
       await expect(page.getByRole("heading", { level: 1, name: initialTitle })).toBeVisible();
 
       await page.goto(`/opportunities/${callId}/edit`);
       await page.getByLabel("Title").fill(updatedTitle);
+      await expect(page.getByLabel("Expected next open date")).toHaveValue("2099-01-02");
+      await page.getByLabel("Expected next open date").fill("2099-02-03");
       await page.getByRole("button", { name: "Save Changes" }).click();
       await page.getByRole("button", { name: "Not now" }).click();
       await expect(page).toHaveURL(new RegExp(`/opportunities/${callId}$`));
@@ -91,9 +100,12 @@ test.describe("Funding opportunity persistence (isolated database only)", () => 
         headers: { authorization },
       });
       expect(updatedRecord.status()).toBe(200);
-      expect((await updatedRecord.json()).title).toBe(updatedTitle);
+      const updatedCall = await updatedRecord.json();
+      expect(updatedCall.title).toBe(updatedTitle);
+      expect(updatedCall.rounds[0].expectedNextOpenDate).toBe("2099-02-03");
       await page.reload();
       await expect(page.getByRole("heading", { level: 1, name: updatedTitle })).toBeVisible();
+      await expect(page.getByText("03 Feb 2099").first()).toBeVisible();
 
       await page.getByRole("button", { name: "Delete opportunity" }).click();
       await page.getByRole("button", { name: "Delete", exact: true }).click();

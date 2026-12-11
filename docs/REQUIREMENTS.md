@@ -8,6 +8,10 @@
 
 4. As a PYN Admin, I want to see closed recurring calls and when they are expected to reopen, so that I can prepare before the next round opens. 
 
+	Coverage: partially implemented. Closed recurring calls and manually entered round dates were already supported. M024 displays the earliest valid upcoming confirmed opening or estimated reopening, includes the current Copenhagen calendar day, refreshes at Copenhagen midnight, and identifies unavailable information without predicting a date. Historical round dates remain visible. Manual entry and editing are unchanged.
+
+	Limitations: collection does not automatically extract expected reopening dates; approximate periods and source provenance are not structured. Existing status calculation can disagree with opening dates, and dismissed or zero-score calls remain excluded from lists. Future development may address these limitations, recurrence detection, and preservation of historical rounds during ingestion.
+
 5. As a PYN Admin, I want to view the details of a funding opportunity, so that I can understand its requirements, deadline, budget, eligibility, and other important information. 
 
 6. As a PYN Admin, I want to search and filter funding opportunities, so that I can quickly find opportunities that match what I am looking for. 
